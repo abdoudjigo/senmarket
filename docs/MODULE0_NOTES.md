@@ -59,3 +59,34 @@ Un seul endroit connaît les dossiers. Si on change l'organisation, on modifie u
 - 80 commandes à date future rejetées, 210 lignes et 117 paiements rejetés par cascade
 - 500 doublons exacts, 106 prix aberrants, 103 quantités invalides
 - 800 montants manquants, 268 montants en texte, 266 clients sans ville : corrigés, pas rejetés
+
+## 8. run_pipeline.py : une seule commande
+- Enchaîne génération (si `--generer`), nettoyage, tests.
+- Code de retour 0 si tout réussit, 1 sinon : c'est ce code qu'Airflow lira au Module 5.
+- Refuse d'écraser des données brutes existantes sans `--ecraser`.
+- Si la partition n'existe pas et qu'on ne demande pas de la générer : message clair, code 1, aucun dossier créé.
+- Journalise chaque étape à l'écran et dans `logs/pipeline_AAAA-MM-JJ.log`.
+
+## 9. Une partition = un dossier par date
+`--run-date` décide du dossier `date=AAAA-MM-JJ`. Chaque partition est un jeu complet et indépendant.
+On peut rejouer un jour sans toucher aux autres. Les identifiants se répètent d'une partition à l'autre
+(CLI0000001 existe partout) : on ne les mélange jamais dans les mêmes tables.
+
+## 10. Les tests (28 tests)
+- `test_nettoyage.py` : un test par règle, sur de minuscules tableaux faits main, y compris deux tests d'erreur.
+- `test_generateur.py` : la vérité est cohérente (clés uniques, zéro orphelin, montant = quantité x prix,
+  pas de date future), reproductible, et un défaut inconnu est refusé.
+- `test_qualite_donnees.py` : sur les vraies partitions, clés uniques, zéro clé étrangère orpheline,
+  brut = accepté + rejeté, chaque rejet a un motif.
+- `tmp_path` et `monkeypatch` permettent de tester sans toucher aux vraies données.
+- Un test d'erreur vérifie un message clair, pas une trace de vingt lignes.
+
+## Questions de soutenance (je dois savoir y répondre en 3 phrases)
+1. Relance ton pipeline deux fois : montre que les empreintes sont identiques.
+2. Pourquoi générer propre puis abîmer ?
+3. Pourquoi cette ligne a-t-elle été rejetée ? Remonte jusqu'à sa cause.
+4. Pourquoi 210 lignes de commande rejetées alors que 80 commandes l'ont été ?
+5. Pourquoi garder un client sans ville (« Inconnue ») plutôt que le supprimer ?
+6. Pourquoi recalculer un montant manquant plutôt que rejeter la ligne ?
+7. Pourquoi Parquet à la sortie ?
+8. Que se passe-t-il si je lance le pipeline sur une date sans données ?
