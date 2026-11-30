@@ -287,4 +287,4 @@ Puis suivre le `README.md` du module concerné pour l'installation et l'exécuti
 
 ---
 
-*Fil rouge SenMarket · Parcours Data Engineering & Ops · Sonatel Académie, Orange Digital Center*
+*Fil rouge SenMarket · Parcours Data Engineering & Ops · Sonatel Académie, Orange Digital Center*# senmarket
