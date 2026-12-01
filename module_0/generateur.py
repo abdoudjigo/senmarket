@@ -10,7 +10,7 @@ import pandas as pd
 
 from module_0 import chemins
 
-PRENOMS = ["Aïssatou", "Ndèye Fatou", "Cheikh", "Moussa", "Awa", "Ibrahima", "Hawa"
+PRENOMS = ["Aïssatou", "Ndèye Fatou", "Cheikh", "Moussa", "Awa", "Ibrahima", "Hawa",
            "Mame Diarra", "Abdoulaye", "Fatou", "Oumar", "Khadija", "Mamadou", "Mouha"]
 NOMS = ["Diop", "Sène", "Mbaye", "Ndiaye", "Diallo", "Fall", "Sow", "Ba", "Gueye", "Sarr", "Niass", "Djigo"]
 
