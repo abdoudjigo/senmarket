@@ -6,3 +6,4 @@ data/
 logs/
 .pytest_cache/
 .ipynb_checkpoints/
+module_1/bases_enriched/
