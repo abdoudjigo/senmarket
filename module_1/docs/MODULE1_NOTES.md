@@ -85,8 +85,66 @@ pourquoi, comment, exemple SenMarket, piège.
 
 ---
 
+## Chapitre 1 : enrichir les données
+
+### Pourquoi enrichir
+- Les données du module 0 testaient le nettoyage ; elles ne contiennent ni
+  stock, ni attributs variables, ni commentaires, ni référence de transaction.
+- Quatre fichiers fabriqués : stock.csv (PostgreSQL), catalogue.jsonl et
+  avis_commentaires.csv (MongoDB), paiements_references.csv (PostgreSQL).
+- Le script LIT data/processed/ et ÉCRIT dans module_1/bases_enriched/ :
+  il ne modifie jamais data/.
+
+### Reproductibilité
+- **C'est quoi** : même date, mêmes paramètres, mêmes octets en sortie.
+- **Pourquoi** : sans cela, deux exécutions donnent deux stocks différents et
+  les mesures ne sont plus comparables.
+- **Comment** : graine dérivée de SENMARKET_SEED et de la date (jamais l'heure
+  courante, jamais hash() de Python), tris explicites avant écriture.
+- **Preuve** : sha256 identiques sur deux exécutions (diff : "identique").
+- **Piège** : l'ordre des tirages aléatoires fixe le résultat ; changer
+  l'ordre des appels change tout.
+- **À ne pas confondre** : reproductible (même résultat à chaque fois) n'est
+  pas idempotent (relancer ne crée pas de doublon). Fiche complète au chap. 2.
+
+### Empreinte sha256
+- Signature d'un fichier calculée sur son contenu : un seul octet modifié
+  change l'empreinte. Sert à prouver que deux fichiers sont identiques.
+
+### Écriture atomique (fichier temporaire puis renommage)
+- On écrit dans nom.tmp puis os.replace vers le nom final.
+- Le fichier existe en entier ou pas du tout, jamais à moitié écrit.
+- Tout est calculé en mémoire d'abord ; on écrit à la fin : une erreur en
+  cours de route ne laisse rien de partiel (testé : partition inexistante).
+
+### Produits flash et ruptures
+- 3 produits avec stock de 1 à 5 et 2 ruptures (stock 0) créés exprès.
+- Les flash servent à reproduire la double vente au chap. 2.4.
+- Preuve : PRD0000009 (2), PRD0000018 (5), PRD0000022 (2) ; ruptures
+  PRD0000024 et PRD0000033.
+
+### Attributs variables du catalogue
+- Un téléphone a de la RAM, un tissu a des couleurs, un sac de riz a un poids.
+- Trois formes de fiche, dont un objet imbriqué (specs) et une liste
+  (couleurs). C'est ce qui justifiera MongoDB (chap. 3).
+
+### Référence de transaction
+- Numéro de reçu de l'opérateur (WAV-, OM-, CB-), unique par paiement.
+- Vide pour les espèces : pas d'opérateur, pas de reçu.
+- **Pourquoi** : au module 3, elle permet de savoir si un paiement a déjà été
+  importé (clé d'idempotence).
+- **Piège à venir (chap. 2)** : UNIQUE accepte plusieurs NULL mais refuse
+  deux textes vides. Au chargement, convertir '' en NULL.
+
+### Preuves du chapitre 1
+- 40 produits, 2 ruptures, 3 flash, 237 avis commentés, 3355 références.
+- Deux exécutions : sha256 identiques.
+- Partition 2099-01-01 : message clair, code 1, rien créé.
+- pytest : 14 passed (7 connexions + 7 enrichissement).
+
+---
+
 ## Fiches à venir
-- Chapitre 1 : enrichissement reproductible (graine stable, sha256).
 - Chapitre 2 : contraintes, COPY, **idempotence**, atomicité, transactions,
   concurrence, index et EXPLAIN.
 - Chapitre 3 : documents, validateur, embarquer ou référencer.
