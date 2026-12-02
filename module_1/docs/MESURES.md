@@ -130,3 +130,19 @@ Cache-aside sur le schéma volume (latences en ms)
 scénario             sans p50 sans p95 avec p50 avec p95 hit ratio
 top produits (200)      41.38    54.69     0.18     0.43     99.5%
 fiche produit (1000)     0.12     0.52     0.32     0.82     96.0%
+Partition 2026-11-02 / schéma PostgreSQL volume
+
+requête                                            postgres ms  duckdb ms  rapport  résultat
+jointure + agrégation (CA par région)                    152.6       65.7     2.3x  identique (7ae224fe7e2f)
+fenêtre (top 3 produits par catégorie)                    40.0       11.7     3.4x  DIFFÉRENT !
+anti-jointure (commandes sans paiement réussi)            34.4       19.0     1.8x  identique (3d16ae6d3b16)
+
+Note : la 1re course affichait DIFFÉRENT sur la fenêtre. Cause : tri des accents
+(PostgreSQL range É avec E, DuckDB après Z). Mêmes 24 lignes, ordre différent.
+Comparaison corrigée : empreinte du contenu trié en Python. Course refaite :
+Partition 2026-11-02 / schéma PostgreSQL volume
+
+requête                                            postgres ms  duckdb ms  rapport  résultat
+jointure + agrégation (CA par région)                    113.7       62.2     1.8x  identique (7ae224fe7e2f)
+fenêtre (top 3 produits par catégorie)                    39.8       11.2     3.5x  identique (9c24afdbb6f3)
+anti-jointure (commandes sans paiement réussi)            34.0       22.5     1.5x  identique (3d16ae6d3b16)

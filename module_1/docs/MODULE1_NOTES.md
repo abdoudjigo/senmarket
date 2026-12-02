@@ -448,5 +448,46 @@ pourquoi, comment, exemple SenMarket, piège.
 
 ---
 
+## Chapitre 5 : DuckDB
+
+### Principe
+- Moteur SQL embarqué (une bibliothèque, pas de serveur ni de mot de passe) qui
+  lit les Parquet directement, sans copie.
+- OLTP (PostgreSQL) : beaucoup de petites écritures. OLAP (DuckDB) : peu de
+  requêtes qui lisent beaucoup de lignes.
+- Colonnaire : pour sum(montant_xof), il ne lit que cette colonne.
+
+### Course PostgreSQL contre DuckDB (partition volume, 192117 lignes)
+- Même texte SQL dans les deux moteurs (vues DuckDB sur les Parquet).
+- Résultats comparés par empreinte (sha256 du contenu), pas à l'oeil.
+- DuckDB plus rapide, mais de 2 à 3 fois seulement (chiffres exacts :
+  MESURES.md). À cette taille PostgreSQL s'en sort bien, avec l'index du
+  chap. 2.5. L'écart grandit avec le volume, pas à 200 000 lignes.
+- Conclusion honnête : DuckDB ne justifie pas, à lui seul, de changer d'outil
+  ici. Son intérêt : l'analyste explore sans serveur et sans toucher à la
+  production.
+
+### Le piège rencontré : comparer l'ordre au lieu du contenu
+- La fenêtre affichait DIFFÉRENT : mêmes 24 lignes, ordre différent.
+- Cause : tri des accents. PostgreSQL range "É" avec "E" (selon la langue),
+  DuckDB octet par octet ("É" après "Z"). "Électroménager" 3e contre dernier.
+- Correction : l'empreinte trie les lignes en Python. On compare le contenu,
+  pas un détail que chaque moteur fait à sa façon.
+- Leçon : un résultat qui diffère n'est pas forcément un bug de données ;
+  on diagnostique (mêmes lignes ? même ordre ?) avant de conclure.
+
+### Un seul écrivain
+- Un second processus qui ouvre le même fichier DuckDB en écriture est refusé :
+  "Could not set lock on file ... Conflicting lock is held".
+- Donc DuckDB n'enregistre pas les commandes (plusieurs acheteurs écrivent en
+  même temps). C'est un outil d'analyse en lecture.
+
+### Non fait (à reprendre si le temps le permet)
+- Retrouver les règles de rejet du module 0 en SQL sur les CSV bruts, export
+  d'un résultat en Parquet, extension postgres de DuckDB (compte en lecture
+  seule).
+
+---
+
 ## Fiches à venir
-- Chapitre 5 : OLTP contre OLAP, DuckDB. Chapitre 6 : CAP, matrice de placement.
+- Chapitre 6 : théorème CAP, matrice de placement, fiche de décision.
