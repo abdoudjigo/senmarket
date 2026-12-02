@@ -32,3 +32,13 @@ Le CHECK (stock >= 0) reste en filet de sécurité, il ne suffit pas seul.
   boucle d'INSERT : 1.41 s
   COPY            : 0.01 s
   COPY est 103 fois plus rapide
+100 commandes qui plantent entre la commande et le paiement
+
+variante                commandes orphelines
+sans transaction                         100
+avec transaction                           0
+100 commandes qui plantent entre la commande et le paiement
+
+variante                commandes orphelines
+sans transaction                         100
+avec transaction                           0

@@ -242,8 +242,36 @@ pourquoi, comment, exemple SenMarket, piège.
 
 ---
 
+## Chapitre 2.4 (suite) : l'atomicité
+
+### Transaction et atomicité, simplement
+- **Transaction** : un paquet d'opérations traité comme UNE seule. Soit tout est
+  enregistré (COMMIT), soit rien (ROLLBACK). Rien n'est définitif avant la fin.
+- **Atomicité** : la garantie "tout ou rien", jamais "à moitié".
+
+### Le problème (Fatou)
+- Une commande existe sans paiement : le programme a planté entre les deux.
+- Sans transaction, chaque ordre est définitif dès qu'il est envoyé : la
+  commande est déjà là quand ça plante.
+
+### Preuve (100 commandes qui plantent exprès)
+- Sans transaction : 100 commandes orphelines. Avec transaction : 0.
+
+### Deux problèmes, deux outils
+| Problème | Exemple | Outil |
+|---|---|---|
+| Atomicité : plusieurs écritures forment un tout | commande + paiement | transaction |
+| Isolation : deux clients en même temps | le dernier téléphone | update atomique (ou verrou) |
+- C'est pourquoi la transaction seule n'a pas réglé la double vente.
+
+### Où c'est utilisé dans le projet
+- charger_postgres.py : TRUNCATE + COPY des 8 tables dans une transaction.
+- Une commande réelle : commande + ligne + paiement + décrément du stock
+  dans UNE transaction, avec l'update atomique.
+
+---
+
 ## Fiches à venir
-- 2.4 suite : atomicité (plantage entre commande et paiement).
 - 2.5 : index et EXPLAIN.
 - Chapitre 3 : documents, validateur. Chapitre 4 : TTL, cache-aside.
 - Chapitre 5 : OLTP contre OLAP, DuckDB. Chapitre 6 : CAP, matrice de placement.
