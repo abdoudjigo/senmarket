@@ -329,7 +329,42 @@ pourquoi, comment, exemple SenMarket, piège.
 
 ---
 
+## Chapitre 3 : MongoDB (chargement et validateur)
+
+### Document, collection, embarquer ou référencer
+- Document = une fiche JSON de forme libre. Collection = un ensemble de
+  documents (équivalent d'une table).
+- Pourquoi MongoDB ici : un téléphone a de la RAM, un tissu des couleurs, un
+  sac de riz un poids. En tables : des dizaines de colonnes presque vides.
+- Embarquer ce qui se lit toujours avec la fiche et reste petit (attributs).
+  Référencer ce qui grandit sans limite (avis, rattachés par produit_id).
+- Le stock et le prix payé restent dans PostgreSQL : les copier créerait deux
+  vérités qui divergent.
+
+### Idempotence du chargeur Mongo
+- Chargement dans une collection temporaire, vérification (comptes, somme des
+  notes), puis rename(dropTarget=True) : remplacement d'un seul coup.
+- Un plantage avant le renommage laisse l'ancienne collection intacte.
+- Preuve : deux chargements, toujours 40 produits et 237 avis, pas de _tmp.
+
+### Validateur $jsonSchema
+- MongoDB accepte tout par défaut. Le validateur joue le rôle des CHECK de
+  PostgreSQL : il refuse un document mal formé.
+- "Sans schéma" ne veut pas dire "sans règles".
+- Posé sur la collection temporaire : il suit le renommage.
+
+### Preuve : la dérive de schéma
+- Sans validateur : produit B avec ram_go = "8 Go" (texte). La requête
+  "RAM > 4" ne renvoie que A. B disparaît SANS erreur : un texte ne se
+  compare pas à un nombre. Résultat faux et muet (le pire cas).
+- Avec validateur : "Document failed validation", propertyName ram_go,
+  consideredValue '8 Go', type string. Même refus pour une note de 7
+  (maximum 5).
+- Les collections n'ont pas bougé : 40 produits, 237 avis.
+
+---
+
 ## Fiches à venir
-- Chapitre 3 : documents, validateur, embarquer ou référencer.
+- Chapitre 3 suite : requêtes d'agrégation (note moyenne), index, explain.
 - Chapitre 4 : TTL, cache-aside, persistance, éviction.
 - Chapitre 5 : OLTP contre OLAP, DuckDB. Chapitre 6 : CAP, matrice de placement.
