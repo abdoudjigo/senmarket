@@ -42,3 +42,67 @@ avec transaction                           0
 variante                commandes orphelines
 sans transaction                         100
 avec transaction                           0
+
+## Index : avant/après sur le schéma volume (lignes_commande.commande_id)
+```
+SET
+Timing is off.
+NOTICE:  index "idx_lignes_commande_commande" does not exist, skipping
+DROP INDEX
+ANALYZE
+=== Commande testée : CMD0041580
+=== AVANT l'index, mesure 1 (à froid)
+                                                  QUERY PLAN                                                  
+--------------------------------------------------------------------------------------------------------------
+ Seq Scan on lignes_commande  (cost=0.00..4809.46 rows=3 width=69) (actual time=7.779..14.800 rows=3 loops=1)
+   Filter: (commande_id = 'CMD0041580'::text)
+   Rows Removed by Filter: 192114
+   Buffers: shared hit=2408
+ Planning:
+   Buffers: shared hit=18
+ Planning Time: 0.163 ms
+ Execution Time: 14.821 ms
+(8 rows)
+
+=== AVANT l'index, mesure 2
+                                                  QUERY PLAN                                                   
+---------------------------------------------------------------------------------------------------------------
+ Seq Scan on lignes_commande  (cost=0.00..4809.46 rows=3 width=69) (actual time=13.079..21.791 rows=3 loops=1)
+   Filter: (commande_id = 'CMD0041580'::text)
+   Rows Removed by Filter: 192114
+   Buffers: shared hit=2408
+ Planning Time: 0.064 ms
+ Execution Time: 21.811 ms
+(6 rows)
+
+CREATE INDEX
+ANALYZE
+=== APRÈS l'index, mesure 1
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using idx_lignes_commande_commande on lignes_commande  (cost=0.42..8.47 rows=3 width=69) (actual time=0.064..0.066 rows=3 loops=1)
+   Index Cond: (commande_id = 'CMD0041580'::text)
+   Buffers: shared hit=1 read=3
+ Planning:
+   Buffers: shared hit=32 read=1
+ Planning Time: 0.295 ms
+ Execution Time: 0.089 ms
+(7 rows)
+
+=== APRÈS l'index, mesure 2
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using idx_lignes_commande_commande on lignes_commande  (cost=0.42..8.47 rows=3 width=69) (actual time=0.026..0.029 rows=3 loops=1)
+   Index Cond: (commande_id = 'CMD0041580'::text)
+   Buffers: shared hit=4
+ Planning Time: 0.097 ms
+ Execution Time: 0.049 ms
+(5 rows)
+
+=== Taille de la table et de l'index
+ taille_table | taille_index 
+--------------+--------------
+ 19 MB        | 3824 kB
+(1 row)
+
+```

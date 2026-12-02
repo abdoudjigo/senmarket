@@ -271,7 +271,40 @@ pourquoi, comment, exemple SenMarket, piège.
 
 ---
 
+## Chapitre 2.5 : les index
+
+### Principe
+- Sans index : PostgreSQL lit toute la table (Seq Scan), comme feuilleter un
+  livre entier. Avec index : accès direct aux lignes (Index Scan), comme
+  l'index d'un livre.
+- La clé primaire a un index automatique. La clé étrangère, NON : elle
+  garantit seulement que le parent existe.
+
+### Preuve (schéma volume, 192117 lignes de commande)
+- Requête : les lignes de la commande CMD0041580 (3 lignes).
+- Avant : Seq Scan, 192114 lignes lues puis jetées, 2408 pages, 21,8 ms.
+- Après : Index Scan, 4 pages, 0,049 ms (environ 400 fois plus rapide).
+- Même résultat (3 lignes) : seul le chemin change.
+
+### Lire un plan avec EXPLAIN (ANALYZE, BUFFERS)
+- ANALYZE exécute vraiment la requête et mesure.
+- Chercher : le type de balayage, Rows Removed by Filter (lignes lues pour
+  rien), Buffers (pages lues), Execution Time.
+- Répéter la mesure : la première est à froid et les temps varient.
+
+### Le coût d'un index
+- Occupe de la place (3,8 MB pour 19 MB de table, environ 20 %).
+- Ralentit les écritures : mis à jour à chaque insertion.
+- Règle : indexer seulement une requête fréquente et lente, prouvée par la mesure.
+
+### Pièges
+- Mesurer sur la petite partition : la différence est invisible.
+- Oublier ANALYZE après un chargement : le planificateur se trompe.
+- Sur une petite table, le planificateur ignore souvent l'index, et il a raison.
+
+---
+
 ## Fiches à venir
-- 2.5 : index et EXPLAIN.
-- Chapitre 3 : documents, validateur. Chapitre 4 : TTL, cache-aside.
+- Chapitre 3 : documents, validateur, embarquer ou référencer.
+- Chapitre 4 : TTL, cache-aside, persistance, éviction.
 - Chapitre 5 : OLTP contre OLAP, DuckDB. Chapitre 6 : CAP, matrice de placement.
