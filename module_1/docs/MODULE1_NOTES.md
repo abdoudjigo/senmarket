@@ -144,10 +144,82 @@ pourquoi, comment, exemple SenMarket, piège.
 
 ---
 
+## Chapitre 2.1 : modéliser (le schéma)
+
+### Contraintes : la base refuse l'incohérence
+- **C'est quoi** : des règles écrites dans la base (PRIMARY KEY, FOREIGN KEY,
+  NOT NULL, UNIQUE, CHECK). Elles protègent tous les programmes, même ceux
+  qu'on n'a pas encore écrits.
+- **Pourquoi** : dans des fichiers, rien n'empêche un paiement de pointer vers
+  une commande inexistante (le problème de Fatou).
+- **Poser les contraintes AVANT de charger** : sinon on ne sait plus si les
+  données sont bonnes ou si on a débranché l'alarme.
+- **Preuve** : docs/CONTRAINTES.md (FK, CHECK, UNIQUE, NOT NULL, RESTRICT
+  refusés avec les vrais messages PostgreSQL).
+
+### ON DELETE RESTRICT
+- Supprimer un client qui a des commandes est REFUSÉ : l'historique financier
+  ne doit pas disparaître en silence. CASCADE serait le piège : un DELETE
+  effacerait l'argent avec.
+
+### Types : BIGINT pour l'argent
+- Le franc CFA n'a pas de centimes : entier exact. FLOAT accumule des erreurs
+  d'arrondi. DATE quand seul le jour compte, TIMESTAMPTZ quand l'instant compte.
+
+### NULL contre texte vide (UNIQUE)
+- NULL = "pas de valeur" : UNIQUE en accepte plusieurs (espèces sans reçu).
+- '' est un texte : deux '' sont identiques, donc refusés (preuve 6 bis).
+- Le chargeur convertit donc '' en NULL.
+
+### Schémas (principal, volume)
+- Un schéma est un dossier dans la base. Mêmes 8 tables dans deux schémas,
+  sans mélange : les identifiants du générateur se répètent entre partitions.
+
+## Chapitre 2.2 : charger (le chargeur)
+
+### COPY
+- Un seul flux de lignes vers PostgreSQL, au lieu d'un INSERT (donc d'un
+  aller-retour) par ligne. Beaucoup plus rapide (mesure à faire :
+  scripts/mesure_copy.py).
+
+### Transaction et atomicité
+- **C'est quoi** : un bloc d'opérations qui réussissent ou échouent ENSEMBLE
+  (COMMIT / ROLLBACK).
+- **Dans le chargeur** : TRUNCATE + COPY des 8 tables + vérification dans UNE
+  transaction. Un plantage au milieu : tout est annulé, y compris le vidage.
+- **Preuve** : test_atomicite_echec_au_milieu (panne simulée sur paiements,
+  la base revient exactement à l'état d'avant).
+
+### Idempotence
+- **C'est quoi** : rejouer l'opération laisse le même résultat. Relancer le
+  chargeur ne crée ni doublon ni erreur.
+- **Pourquoi** : les relances arrivent toujours (panne, double clic, Airflow
+  qui réessaie).
+- **Comment** : TRUNCATE puis recharger TOUT dans la même transaction : on
+  repart toujours de "tables vides", on arrive toujours à "contenu du Parquet".
+  On remplace, on n'ajoute jamais.
+- **Filet** : la clé primaire refuserait un doublon créé par un autre code.
+- **Preuve** : deux chargements de suite, toujours 3333 clients (pas 6666).
+- **Limite** : vider puis recharger devient coûteux à très grande taille
+  (cent millions de lignes) et laisse une fenêtre de table vide pour les
+  lecteurs. L'alternative est l'upsert (INSERT ... ON CONFLICT), vu au module 3.
+- **À ne pas confondre** : reproductible (mêmes octets) n'est pas idempotent
+  (relancer ne crée pas de doublon).
+
+### Vérification avant COMMIT
+- Comptes ET sommes de montants comparés au Parquet : un compte égal ne prouve
+  pas que les valeurs sont fidèles. Un écart annule tout le chargement.
+
+### Preuves 2.1 et 2.2
+- Schéma principal : 8 tables. Chargement : 8 lignes ok (3333 clients, 20
+  vendeurs, 40 produits, 3920 commandes, 9605 lignes, 3801 paiements,
+  237 avis, 20078 événements), 0,6 s.
+- Relance : mêmes comptes. pytest : 21 passed.
+
+---
+
 ## Fiches à venir
-- Chapitre 2 : contraintes, COPY, **idempotence**, atomicité, transactions,
-  concurrence, index et EXPLAIN.
-- Chapitre 3 : documents, validateur, embarquer ou référencer.
-- Chapitre 4 : TTL, cache-aside, persistance, éviction.
-- Chapitre 5 : OLTP contre OLAP, DuckDB.
-- Chapitre 6 : théorème CAP, matrice de placement.
+- 2.4 : double vente, transaction, mise à jour atomique, verrou.
+- 2.5 : index et EXPLAIN.
+- Chapitre 3 : documents, validateur. Chapitre 4 : TTL, cache-aside.
+- Chapitre 5 : OLTP contre OLAP, DuckDB. Chapitre 6 : CAP, matrice de placement.
