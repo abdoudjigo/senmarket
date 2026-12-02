@@ -489,5 +489,28 @@ pourquoi, comment, exemple SenMarket, piège.
 
 ---
 
-## Fiches à venir
-- Chapitre 6 : théorème CAP, matrice de placement, fiche de décision.
+## Chapitre 6 : choisir une base (fiche de décision)
+
+### Les 4 questions par donnée
+1. Quelle forme ? 2. Quel accès ? 3. Quelle cohérence (une erreur coûte-t-elle
+   de l'argent ?) 4. Quelle panne (que voit le client ?)
+
+### Théorème CAP, simplement
+- Coupure réseau entre deux serveurs : refuser (cohérence, on perd la
+  disponibilité) ou accepter et réconcilier (disponibilité, on risque deux
+  ventes du dernier article). Impossible d'avoir les deux pendant la coupure.
+- Ce n'est pas un menu : le choix se fait par type de donnée.
+- Stock : cohérence. Panier : disponibilité. Avis : disponibilité.
+
+### Règle d'or
+- Chaque base ajoutée est une panne de plus à superviser, sauvegarder,
+  sécuriser. On n'ajoute une base que si on peut nommer ce que PostgreSQL ne
+  ferait pas assez bien, avec une mesure.
+- Verdict honnête : Redis justifié (41 ms -> 0,18 ms sur la requête lourde).
+  MongoDB non prouvé à 40 produits (JSONB suffirait). DuckDB : outil
+  d'exploration, 1,5 à 3,5 fois plus rapide seulement.
+
+### Fiche complète : docs/DECISIONS_MODULE1.md
+
+---
+## Module 1 terminé
