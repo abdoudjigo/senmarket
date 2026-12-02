@@ -218,8 +218,32 @@ pourquoi, comment, exemple SenMarket, piège.
 
 ---
 
+## Chapitre 2.4 : la double vente
+
+### Le problème
+- Un seul article en stock, deux clients achètent au même instant.
+- Chacun lit "stock = 1", chacun écrit "stock = 0" : deux commandes, un article.
+  C'est une condition de course (le résultat dépend de qui passe en premier).
+
+### Ce qui ne suffit PAS
+- Le CHECK (stock >= 0) : les deux écrivent 0, aucun ne descend sous zéro.
+- Une transaction seule : elle règle "commande + paiement ensemble"
+  (atomicité), pas "deux clients en même temps" (isolation).
+
+### Les deux remèdes
+- Mise à jour atomique : UPDATE produits SET stock = stock - 1 WHERE stock >= 1,
+  puis vérifier qu'une ligne a été modifiée. La base fait la file d'attente.
+- Verrou de ligne : SELECT ... FOR UPDATE. Le second acheteur attend le premier.
+
+### Preuve (200 essais, 2 acheteurs, produit PRD0000009)
+- naïf : 200 doubles ventes. Transaction seule : 200.
+- Update atomique : 0 (5,0 s). Select for update : 0 (8,1 s).
+- Choix : l'update atomique, aussi sûr et plus rapide, code plus simple.
+
+---
+
 ## Fiches à venir
-- 2.4 : double vente, transaction, mise à jour atomique, verrou.
+- 2.4 suite : atomicité (plantage entre commande et paiement).
 - 2.5 : index et EXPLAIN.
 - Chapitre 3 : documents, validateur. Chapitre 4 : TTL, cache-aside.
 - Chapitre 5 : OLTP contre OLAP, DuckDB. Chapitre 6 : CAP, matrice de placement.
