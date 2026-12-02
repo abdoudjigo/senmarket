@@ -364,7 +364,42 @@ pourquoi, comment, exemple SenMarket, piège.
 
 ---
 
+## Chapitre 3 (suite) : requêtes, contrôle croisé, index MongoDB
+
+### Requêtes
+- Attributs imbriqués : "attributs.specs.ram_go" se lit directement.
+- $exists : 35 produits sur 40 sans specs. Normal : un sac de riz n'a pas de RAM.
+  En relationnel, ces produits auraient des colonnes vides.
+- Agrégation : $group (calculer) puis $match (filtrer) puis $sort. Note moyenne
+  avec au moins 5 avis : PRD0000002 en tête (4,6 sur 5 avis).
+- $lookup (jointure dans Mongo) et deux requêtes depuis le code donnent le même
+  résultat. $lookup est un signe qu'on modélise peut-être "comme en relationnel".
+
+### Contrôle croisé MongoDB contre PostgreSQL
+- Même moyenne par produit calculée dans les deux bases : 36 produits, 0 écart.
+- Pourquoi : une erreur dans un pipeline d'agrégation est facile à rater ;
+  le recoupement est le filet.
+
+### Index MongoDB
+- Sans index : COLLSCAN (toute la collection). Avec : IXSCAN.
+- Un index sert quand on cherche PEU de documents parmi beaucoup. Mon premier
+  test sur le produit le plus commenté (1109 avis sur 4713, 23 %) ne montrait
+  presque aucun gain : mauvais choix de test. Mesure correcte : voir MESURES.md
+  (produit le moins commenté).
+- Preuve = documents examinés (comme Rows Removed by Filter en PostgreSQL).
+- Piège : l'index disparaît si le chargeur remplace la collection.
+
+### Décision MongoDB (honnête)
+- À 40 produits, JSONB dans PostgreSQL suffirait. MongoDB apporte : fiches qui
+  varient (35/40 sans specs), validateur lisible, avis qui grossiront.
+  Ce n'est pas une preuve de performance : à écrire tel quel dans la fiche.
+- Défaut de réalisme connu : les attributs suivent la catégorie (les écouteurs
+  de "Téléphonie" ont de la RAM), pas le type de produit.
+- Ajouter "origine" aux produits alimentaires : MongoDB = un updateMany, rien à
+  migrer. PostgreSQL = ALTER TABLE ADD COLUMN (vide pour les autres produits).
+
+---
+
 ## Fiches à venir
-- Chapitre 3 suite : requêtes d'agrégation (note moyenne), index, explain.
 - Chapitre 4 : TTL, cache-aside, persistance, éviction.
 - Chapitre 5 : OLTP contre OLAP, DuckDB. Chapitre 6 : CAP, matrice de placement.

@@ -106,3 +106,10 @@ ANALYZE
 (1 row)
 
 ```
+
+## Index MongoDB : produit le moins commenté (schéma volume, 4713 avis)
+```
+produit testé : PRD0000040 (23 avis sur 4713)
+AVANT l'index : COLLSCAN | documents examinés = 4713 | renvoyés = 23
+APRÈS l'index : IXSCAN | documents examinés = 23 | renvoyés = 23
+```
