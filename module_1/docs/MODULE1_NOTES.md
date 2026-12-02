@@ -304,6 +304,31 @@ pourquoi, comment, exemple SenMarket, piège.
 
 ---
 
+## Récapitulatif PostgreSQL (chapitre 2)
+
+| Temps | Problème réel | Solution | Preuve |
+|---|---|---|---|
+| Modéliser | Paiements vers des commandes inexistantes | 8 tables, clés, contraintes, RESTRICT | CONTRAINTES.md : 8 refus |
+| Charger | Relances sans doublon, rien à moitié | COPY + TRUNCATE en transaction + vérification | 8 tables ok, relance : 3333 clients |
+| Double vente | Deux clients, un dernier article | UPDATE atomique (WHERE stock >= 1) | 200 doubles ventes -> 0 |
+| Atomicité | Commande sans paiement après plantage | Transaction | 100 orphelines -> 0 |
+| Index | Requête lente | Index sur lignes_commande.commande_id | 21,8 ms -> 0,049 ms |
+
+### Les 6 idées à défendre
+1. Les contraintes protègent tous les programmes ; on les pose avant de charger.
+2. Idempotence : relancer ne crée pas de doublon (vider puis recharger).
+3. Atomicité : un paquet d'opérations réussit ou échoue en entier.
+4. Isolation : deux clients simultanés ; update atomique ou verrou.
+5. COPY : un seul flux au lieu d'un voyage par ligne.
+6. Index : lectures plus rapides, écritures plus lentes, place disque.
+
+### Non fait (à reprendre si le temps le permet)
+- 2.3 : les 8 questions SQL (jointures, fenêtres, anti-jointure).
+- Bonus : deadlock, contre-exemples d'index, niveaux d'isolation.
+- Décision "où vit le stock" : à écrire dans la fiche finale (chap. 6).
+
+---
+
 ## Fiches à venir
 - Chapitre 3 : documents, validateur, embarquer ou référencer.
 - Chapitre 4 : TTL, cache-aside, persistance, éviction.
