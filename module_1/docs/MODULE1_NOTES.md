@@ -400,6 +400,53 @@ pourquoi, comment, exemple SenMarket, piège.
 
 ---
 
+## Chapitre 4 : Redis
+
+### Principe
+- Clé-valeur en mémoire : réponses en fraction de milliseconde.
+- Contrepartie : mémoire limitée, et un redémarrage vide tout (ici : aucune
+  sauvegarde disque, volontairement).
+- Règle : Redis ne détient JAMAIS la seule copie d'une donnée qu'on ne sait pas
+  reconstruire. Le stock n'y est donc pas.
+
+### Trois usages, trois structures
+- Panier : un Hash par client. HINCRBY est atomique : deux ajouts simultanés ne
+  perdent rien (lire-ajouter-écrire en perdrait). Expiration (TTL) 7 jours,
+  renouvelée à chaque action : un panier abandonné disparaît seul.
+- Classement : un Sorted Set par jour. Top 10 sur 7 jours = somme des scores.
+  Redis ne garantit pas l'ordre des égalités : on le fixe nous-mêmes (score
+  décroissant, puis produit_id croissant), comme dans le SQL.
+- Cache-aside : je regarde Redis ; si absent, je demande à PostgreSQL, je range
+  avec un TTL (60 s), puis je réponds. Si Redis tombe, l'application continue.
+
+### Preuves
+- Classement : top 10 Redis = top 10 SQL (True), égalités comprises.
+- Cache sur la requête lourde "top produits" : p50 41,38 ms -> 0,18 ms,
+  p95 54,69 -> 0,43 ms, hit ratio 99,5 %.
+- Cache sur la fiche produit (requête déjà rapide) : p50 0,12 ms -> 0,32 ms.
+  Le cache est PLUS LENT : aller-retour Redis + décodage JSON, et 4 % des
+  demandes passent quand même par PostgreSQL.
+- Leçon : un cache est rentable pour une requête lourde, pas pour une requête
+  déjà rapide. On ne met pas Redis devant tout.
+- Panne douce : Redis arrêté, "base (cache indisponible)", résultats servis par
+  PostgreSQL (plus lent, mais le client est servi).
+- Redémarrage : 5 paniers avant, 0 après.
+
+### Panier perdu au redémarrage : décision à défendre
+- Cache et classement se reconstruisent (PostgreSQL, rejeu de la navigation).
+- Le panier, lui, est perdu et non reconstructible. Parade : persistance AOF,
+  au prix d'un peu de vitesse. Pour un cache pur : pas de persistance.
+
+### Pourquoi pas le stock dans Redis
+- Après un redémarrage il serait vide ou faux : on vendrait à l'aveugle.
+- Deux versions du stock (Redis et PostgreSQL) divergeraient à la première vente.
+
+### Non fait (à reprendre si le temps le permet)
+- Sessions (jeton, expiration glissante), invalidation du cache quand le prix
+  change, cache stampede, mémoire pleine (volatile-lru contre allkeys-lru),
+  persistance AOF testée, réservation éclair.
+
+---
+
 ## Fiches à venir
-- Chapitre 4 : TTL, cache-aside, persistance, éviction.
 - Chapitre 5 : OLTP contre OLAP, DuckDB. Chapitre 6 : CAP, matrice de placement.

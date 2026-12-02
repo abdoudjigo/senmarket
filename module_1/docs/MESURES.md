@@ -113,3 +113,20 @@ produit testé : PRD0000040 (23 avis sur 4713)
 AVANT l'index : COLLSCAN | documents examinés = 4713 | renvoyés = 23
 APRÈS l'index : IXSCAN | documents examinés = 23 | renvoyés = 23
 ```
+Top 10 des vues, jours 2026-10-22 à 2026-10-28 (égalités : id croissant)
+   1. Redis PRD0000020 (  53)   SQL PRD0000020 (  53)
+   2. Redis PRD0000015 (  30)   SQL PRD0000015 (  30)
+   3. Redis PRD0000034 (  25)   SQL PRD0000034 (  25)
+   4. Redis PRD0000013 (  12)   SQL PRD0000013 (  12)
+   5. Redis PRD0000004 (  11)   SQL PRD0000004 (  11)
+   6. Redis PRD0000009 (  10)   SQL PRD0000009 (  10)
+   7. Redis PRD0000037 (  10)   SQL PRD0000037 (  10)
+   8. Redis PRD0000022 (   9)   SQL PRD0000022 (   9)
+   9. Redis PRD0000014 (   6)   SQL PRD0000014 (   6)
+  10. Redis PRD0000032 (   6)   SQL PRD0000032 (   6)
+Redis et SQL identiques : True 
+
+Cache-aside sur le schéma volume (latences en ms)
+scénario             sans p50 sans p95 avec p50 avec p95 hit ratio
+top produits (200)      41.38    54.69     0.18     0.43     99.5%
+fiche produit (1000)     0.12     0.52     0.32     0.82     96.0%
