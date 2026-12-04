@@ -234,23 +234,26 @@ Elles ne sont pas dans un module précis : elles se construisent un peu partout,
 ```
 senmarket/
 ├── README.md                 ce fichier : vue d'ensemble du parcours
-├── .gitignore
-├── module_0/                 Socle : Python, données, shell
-│   ├── apprentissage/        notes et exercices d'apprentissage
-│   └── projet/               le projet SenMarket du module (son propre README)
-├── module_1/                 Bases de données             (à venir)
-├── module_2/                 Big Data et Spark            (à venir)
-├── module_3/                 Ingestion                    (à venir)
-├── module_4/                 Lakehouse et dbt             (à venir)
-├── module_5/                 Orchestration Airflow        (à venir)
-├── module_6/                 Plateforme Data cloud        (à venir)
-├── module_7/                 Docker et Kubernetes         (à venir)
-├── module_8/                 Git et CI/CD                 (à venir)
-├── module_9/                 Cloud et Terraform           (à venir)
-└── module_10/                Production et soutenance     (à venir)
+├── requirements.txt          dépendances Python (venv 3.12 à la racine : .venv/)
+├── docs/
+│   └── CONTRAT_DONNEES.md    les 8 tables, partagé par tous les modules
+├── data/                     (ignoré par Git) zone d'échange entre modules
+│   ├── raw/date=X/           brut, écrit par le module 0
+│   ├── processed/date=X/     propre (CSV + Parquet), écrit par le module 0, lu par le module 1
+│   └── rejected/date=X/      quarantaine avec motif
+├── logs/                     (ignoré par Git) journaux du pipeline
+├── module_0/                 Génération et nettoyage        → GUIDE.md
+└── module_1/                 Bases de données               → GUIDE.md
+    ├── infra/                docker-compose (PostgreSQL, MongoDB, Redis)
+    ├── src/senmarket_bases/  enrichissement, connexions, chargeurs, Redis
+    ├── sql/  mongo/          schéma, épreuves de contraintes, index, requêtes
+    ├── scripts/              un script = une preuve mesurée
+    └── tests/
 ```
 
-Chaque dossier de module contient son code, ses tests, sa fiche de décision et **son propre README**, qui explique comment l'exécuter. Ce README-ci reste volontairement au niveau du parcours.
+Chaque module a **un seul fichier à lire : son `GUIDE.md`**, toujours sur le même plan :
+ce que raconte le module, la carte (qui lit quoi, qui écrit où), les fichiers, démarrer une séance,
+tout relancer, voir que ça marche (commande + résultat attendu), quand ça casse, questions du jury.
 
 ---
 
@@ -258,8 +261,8 @@ Chaque dossier de module contient son code, ses tests, sa fiche de décision et 
 
 | Module | Statut |
 |---|---|
-| 0 · Socle | 🟡 En cours de finalisation |
-| 1 · Bases de données | ⚪ À venir |
+| 0 · Socle | 🟢 Terminé · [GUIDE](module_0/GUIDE.md) |
+| 1 · Bases de données | 🟢 Terminé · [GUIDE](module_1/GUIDE.md) |
 | 2 · Big Data | ⚪ À venir |
 | 3 · Ingestion | ⚪ À venir |
 | 4 · Lakehouse | ⚪ À venir |
@@ -278,13 +281,20 @@ Légende : 🟢 terminé · 🟡 en cours · ⚪ à venir
 
 ```bash
 git clone https://github.com/abdoudjigo/senmarket.git
-cd senmarket/module_0/projet
+cd senmarket
+uv venv --python 3.12 --seed .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-Puis suivre le `README.md` du module concerné pour l'installation et l'exécution.
+Puis lire, dans l'ordre :
 
-**Prérequis généraux** : Linux (ou WSL / macOS), Python 3.12 recommandé, Git. Les modules suivants ajoutent Docker, un cluster local et un compte cloud avec crédits gratuits.
+1. [module_0/GUIDE.md](module_0/GUIDE.md) : générer et nettoyer les données (à faire en premier, le module 1 lit ses Parquet).
+2. [module_1/GUIDE.md](module_1/GUIDE.md) : charger les données dans PostgreSQL, MongoDB et Redis (demande Docker).
+
+**Prérequis** : Linux (ou WSL / macOS), Python 3.12, Git, Docker (à partir du module 1).
 
 ---
 
-*Fil rouge SenMarket · Parcours Data Engineering & Ops · Sonatel Académie, Orange Digital Center*# senmarket
+*Fil rouge SenMarket · Parcours Data Engineering & Ops · Sonatel Académie, Orange Digital Center*
+

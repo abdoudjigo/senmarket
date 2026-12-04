@@ -1,5 +1,5 @@
 // Requêtes MongoDB de SenMarket (module 1, chapitre 3).
-// Lancement : voir docs/MODULE1_GUIDE_FICHIERS.md (mongosh --file).
+// Lancement : voir module_1/GUIDE.md, section « Voir que ça marche ».
 const base = db.getSiblingDB("senmarket_principal");
 
 print("=== 1) Téléphones avec au moins 6 Go de RAM");
